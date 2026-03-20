@@ -1433,9 +1433,16 @@ class FakeTensorMode(TorchDispatchMode):
                 raise AssertionError("Cannot have both xpu and cuda compiled")
             return not torch.xpu.is_available()
 
+        def _is_privateuse1_backend_available():
+            mod_name = torch._C._get_privateuse1_backend_name()
+            mod = getattr(torch, mod_name, None)
+            is_available = getattr(mod, "is_available", None)
+            return is_available and is_available()
+
         return not (
             torch.cuda.is_available()
             or (hasattr(torch, "hpu") and torch.hpu.is_available())
+            or _is_privateuse1_backend_available()
         )
 
     @property
