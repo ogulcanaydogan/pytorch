@@ -10,6 +10,7 @@ import inspect
 import io
 import itertools
 import pickle
+import sys
 import unittest
 import weakref
 from unittest.mock import patch
@@ -1259,35 +1260,36 @@ class FakeTensorTest(TestCase):
         self.assertEqual(out[1].dtype, eye.dtype)
         self.assertEqual(out[2].dtype, eye.dtype)
 
-
     @unittest.skipIf(
         TEST_ACCELERATOR, "Only execute when an accelerator is not present"
     )
     def test_avoid_device_init_without_backends(self):
-      fake_mode = FakeTensorMode()
+        fake_mode = FakeTensorMode()
 
-      self.assertTrue(
-          fake_mode.avoid_device_init,
-          "Expected avoid_device_init to return True when no backends are"
-          " registered"
-      )
+        self.assertTrue(
+            fake_mode.avoid_device_init,
+            "Expected avoid_device_init to return True when no backends are"
+            " registered"
+        )
 
-    def test_avoid_device_init_with_privateuse1_backend(self):
-      class _DummyPrivateUse1Module:
-          @staticmethod
-          def is_available() -> bool:
-              return True
+    @parametrize("is_available", [False, True])
+    def test_avoid_device_init_with_privateuse1_backend(self, is_available):
+        class _DummyPrivateUse1Module:
+            @staticmethod
+            def is_available() -> bool:
+                return is_available
 
-      torch.utils.rename_privateuse1_backend("dummy")
-      torch._register_device_module("dummy", _DummyPrivateUse1Module)
+        backend_name = "privateuseone"
 
-      fake_mode = FakeTensorMode()
+        try:
+            torch._register_device_module(backend_name, _DummyPrivateUse1Module)
 
-      self.assertFalse(
-          fake_mode.avoid_device_init,
-          "Expected avoid_device_init to return False when a backend is "
-          "registered as privateuse1"
-      )
+            fake_mode = FakeTensorMode()
+
+            self.assertEqual(fake_mode.avoid_device_init, not is_available)
+        finally:
+            delattr(torch, backend_name)
+            del sys.modules[f"torch.{backend_name}"]
 
 
 instantiate_parametrized_tests(FakeTensorTest)

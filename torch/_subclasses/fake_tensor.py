@@ -1277,6 +1277,13 @@ class DispatchCacheInfo:
     size: int
 
 
+def _is_privateuse1_backend_available():
+    mod_name = torch._C._get_privateuse1_backend_name()
+    mod = getattr(torch, mod_name, None)
+    is_available = getattr(mod, "is_available", None)
+    return is_available is not None and is_available()
+
+
 # We keep one instantiation of `fake_tensor_converter` active
 # for the duration of `with FakeTensorMode()`.
 # This allows accurate storage aliasing across invocation of
@@ -1432,12 +1439,6 @@ class FakeTensorMode(TorchDispatchMode):
             if torch.cuda._is_compiled():
                 raise AssertionError("Cannot have both xpu and cuda compiled")
             return not torch.xpu.is_available()
-
-        def _is_privateuse1_backend_available():
-            mod_name = torch._C._get_privateuse1_backend_name()
-            mod = getattr(torch, mod_name, None)
-            is_available = getattr(mod, "is_available", None)
-            return is_available and is_available()
 
         return not (
             torch.cuda.is_available()
