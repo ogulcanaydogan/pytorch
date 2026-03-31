@@ -524,6 +524,7 @@ test_inductor_core() {
               inductor/test_compile_subprocess \
               inductor/test_cpu_cpp_wrapper \
               inductor/test_cpu_repro \
+              inductor/test_cpu_select_algorithm \
               inductor/test_torchinductor_dynamic_shapes \
               inductor/test_torchinductor \
               inductor/test_mkldnn_pattern_matcher \
@@ -547,7 +548,7 @@ test_inductor_shard() {
 
   # Do not add --inductor for the following inductor unit tests, otherwise we will fail because of nested dynamo state
   python test/run_test.py \
-    --include inductor/test_torchinductor inductor/test_torchinductor_opinfo inductor/test_aot_inductor \
+    --include inductor/test_torchinductor inductor/test_torchinductor_opinfo inductor/test_aot_inductor inductor/test_cpu_select_algorithm \
     --shard "$1" "$NUM_TEST_SHARDS" \
     --verbose
 }
